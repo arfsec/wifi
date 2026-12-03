@@ -1,0 +1,66 @@
+name: Build & Deploy LimoPancer WiFi
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build & Verifikasi Aplikasi
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Kode
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install Dependensi
+        run: npm install
+
+      - name: Cek TypeScript
+        run: npm run lint
+
+      - name: Build Produksi (dist)
+        run: npm run build
+
+      - name: Simpan Artefak Siap Hosting
+        uses: actions/upload-artifact@v4
+        with:
+          name: limopancer-production-build
+          path: |
+            dist/
+            app.js
+            server.ts
+            package.json
+            .env.example
+          retention-days: 14
+
+  deploy_hosting:
+    name: Auto Upload ke Hosting (Opsional)
+    needs: build
+    if: ${{ vars.ENABLE_FTP_DEPLOY == 'true' }}
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Kode
+        uses: actions/checkout@v4
+
+      - name: Unduh Artefak Build
+        uses: actions/download-artifact@v4
+        with:
+          name: limopancer-production-build
+
+      - name: Upload ke Hosting via FTP
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          server-dir: ${{ secrets.FTP_REMOTE_DIR || '/public_html/' }}
