@@ -1,4 +1,4 @@
-name: Build & Deploy LimoPancer WiFi
+name: Build APK Aplikasi User
 
 on:
   push:
@@ -8,12 +8,12 @@ on:
   workflow_dispatch:
 
 jobs:
-  build:
-    name: Build & Verifikasi Aplikasi
+  build-apk:
+    name: Build Android APK
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout Kode
+      - name: Checkout Repo
         uses: actions/checkout@v4
 
       - name: Setup Node.js 22
@@ -21,23 +21,44 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Install Dependensi
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Dependencies
         run: npm install --legacy-peer-deps
 
-      - name: Cek TypeScript
-        run: npm run lint
+      - name: Install Capacitor Android
+        run: npm install --legacy-peer-deps @capacitor/core@^7.0.0 @capacitor/cli@^7.0.0 @capacitor/android@^7.0.0
 
-      - name: Build Produksi (dist)
+      - name: Build Web App
+        env:
+          VITE_API_BASE_URL: ${{ vars.API_BASE_URL || 'https://limopancer.com/api' }}
         run: npm run build
 
-      - name: Simpan Artefak Siap Hosting
+      - name: Generate Android Project
+        run: |
+          node -e "const fs=require('fs');if(!fs.existsSync('capacitor.config.json'))fs.writeFileSync('capacitor.config.json',JSON.stringify({appId:'com.limopancer.wifi',appName:'LimoPancer WiFi',webDir:'dist',server:{androidScheme:'https'}},null,2));"
+          rm -rf android
+          npx cap add android
+          npx cap sync android
+          node -e "const fs=require('fs'),p='android/app/src/main/AndroidManifest.xml';let c=fs.readFileSync(p,'utf8');const perms=['<uses-permission android:name=\"android.permission.INTERNET\" />','<uses-permission android:name=\"android.permission.CAMERA\" />','<uses-permission android:name=\"android.permission.ACCESS_FINE_LOCATION\" />','<uses-permission android:name=\"android.permission.ACCESS_COARSE_LOCATION\" />'].filter(x=>!c.includes(x));if(perms.length)c=c.replace('<application',perms.join('\n    ')+'\n\n    <application');if(!c.includes('usesCleartextTraffic'))c=c.replace('<application','<application android:usesCleartextTraffic=\"true\"');fs.writeFileSync(p,c);"
+
+      - name: Accept Android Licenses & Build APK
+        run: |
+          yes | sdkmanager --licenses > /dev/null 2>&1 || true
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Upload APK (LimoPancer User)
         uses: actions/upload-artifact@v4
         with:
-          name: limopancer-production-build
-          path: |
-            dist/
-            app.js
-            server.ts
-            package.json
-            .env.example
-          retention-days: 14
+          name: LimoPancer-User-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 30
