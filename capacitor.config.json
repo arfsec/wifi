@@ -1,0 +1,8 @@
+{
+  "appId": "com.limopancer.wifi",
+  "appName": "LimoPancer WiFi",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https"
+  }
+}

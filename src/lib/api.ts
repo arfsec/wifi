@@ -1,5 +1,13 @@
 export function getApiBase(): string {
+  const configured = (import.meta.env.VITE_API_BASE_URL || '').trim().replace(/\/+$/, '');
+  if (configured) {
+    return configured;
+  }
   if (typeof window !== 'undefined') {
+    const proto = window.location.protocol;
+    if (proto === 'capacitor:' || proto === 'ionic:' || proto === 'file:') {
+      return 'https://limopancer.com/api';
+    }
     if (window.location.pathname.startsWith('/wifi')) {
       return '/wifi/api';
     }

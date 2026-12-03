@@ -1947,6 +1947,21 @@ function buildProjectZipBuffer(rootDir: string, panel: ExportPanelMode): Buffer 
     }
   }
 
+  if (panel === 'user' || panel === 'worker') {
+    const capConfig = {
+      appId: panel === 'worker' ? 'com.limopancer.karyawan' : 'com.limopancer.wifi',
+      appName: panel === 'worker' ? 'LimoPancer Karyawan' : 'LimoPancer WiFi',
+      webDir: 'dist',
+      server: {
+        androidScheme: 'https',
+      },
+    };
+    collected.push({
+      relPath: 'capacitor.config.json',
+      data: Buffer.from(JSON.stringify(capConfig, null, 2), 'utf8'),
+    });
+  }
+
   const walkDir = (dirAbs: string, dirRel: string) => {
     const entries = fs.readdirSync(dirAbs, { withFileTypes: true });
     for (const entry of entries) {
@@ -2059,6 +2074,38 @@ api.get('/admin/export-zip', requireAdmin, (req: AuthenticatedRequest, res: Resp
 async function startServer(): Promise<void> {
   const app = express();
   app.set('trust proxy', 1);
+
+  const allowedOrigins = new Set<string>([
+    'https://localhost',
+    'http://localhost',
+    'capacitor://localhost',
+    'ionic://localhost',
+    'https://limopancer.com',
+    'https://www.limopancer.com',
+  ]);
+  const envAppUrl = (process.env.APP_URL || '').trim();
+  if (envAppUrl.startsWith('http://') || envAppUrl.startsWith('https://')) {
+    try {
+      allowedOrigins.add(new URL(envAppUrl).origin);
+    } catch {
+      // Ignore malformed APP_URL
+    }
+  }
+
+  app.use((req: Request, res: Response, next) => {
+    const origin = req.headers.origin;
+    if (origin && allowedOrigins.has(origin)) {
+      res.setHeader('Access-Control-Allow-Origin', origin);
+      res.setHeader('Vary', 'Origin');
+      res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+      res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PATCH, PUT, DELETE, OPTIONS');
+    }
+    if (req.method === 'OPTIONS') {
+      res.status(204).end();
+      return;
+    }
+    next();
+  });
 
   app.use('/api', api);
   app.use('/wifi/api', api);
