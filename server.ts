@@ -1894,7 +1894,7 @@ function buildProjectZipBuffer(rootDir: string, panel: ExportPanelMode): Buffer 
     '.env.example',
     '.gitignore',
   ];
-  const allowDirs = ['src', 'dist'];
+  const allowDirs = ['src', 'dist', '.github'];
   const excludedComponents = new Set<string>();
   if (panel === 'user') {
     excludedComponents.add('src/components/AdminPanel.tsx');
