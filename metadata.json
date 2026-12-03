@@ -1,0 +1,6 @@
+{
+  "name": "LimoPancer WiFi Portal & Admin",
+  "description": "Aplikasi pelanggan Wi-Fi (login nomor HP, tagihan QR barcode, pengumuman, notif gangguan & pembayaran otomatis, komplain) dan panel admin hosting di limopancer.com/wifi.",
+  "requestFramePermissions": ["camera", "geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
