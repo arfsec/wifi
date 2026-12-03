@@ -27,9 +27,6 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-
       - name: Install Dependencies
         run: npm install --legacy-peer-deps
 
@@ -51,7 +48,8 @@ jobs:
 
       - name: Accept Android Licenses & Build APK
         run: |
-          yes | sdkmanager --licenses > /dev/null 2>&1 || true
+          SDKMANAGER="${ANDROID_HOME:-/usr/local/lib/android/sdk}/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
